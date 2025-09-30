@@ -1,0 +1,290 @@
+ <!doctype html>
+
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SuperCalculator</title>
+  <style>
+    :root{ --accent:#00c6ff; --panel:#161b22; --muted:#9aa4b2 }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,system-ui,Arial;background:#0d1117;color:#e6edf3}
+    header{display:flex;align-items:center;padding:12px;background:linear-gradient(90deg,#0077ff,#00c6ff)}
+    header h1{flex:1;margin:0;font-size:18px}
+    .menu-btn{font-size:20px;cursor:pointer;margin-right:12px}
+    .container{padding:18px}/* Drawer (left) */
+.drawer{height:100%;width:0;position:fixed;top:0;left:0;background:var(--panel);overflow-x:hidden;transition:width .28s;z-index:1000;padding-top:60px}
+.drawer a{display:block;color:inherit;padding:12px 18px;text-decoration:none}
+.drawer a:hover{background:rgba(0,118,255,0.12)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.55);display:none;z-index:900}
+
+/* Simple calc */
+.calc-display{width:100%;height:56px;padding:10px;border-radius:8px;background:#21262d;border:none;color:#fff;font-size:20px;text-align:right}
+.calc-buttons{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.calc-buttons button{flex:1 1 22%;padding:12px;border-radius:8px;border:none;background:#30363d;color:#fff;cursor:pointer}
+.calc-buttons button.op{background:var(--accent);color:#071022}
+
+/* Sections */
+.section{display:none}
+.section.active{display:block}
+
+/* Matrix/other panels */
+.panel{background:var(--panel);padding:16px;border-radius:10px;margin-top:16px}
+select,input{padding:8px;border-radius:8px;border:0;background:#0f1720;color:#fff}
+.matrix-row{display:flex;gap:12px;align-items:flex-start}
+.matrix-block{background:rgba(255,255,255,0.02);padding:12px;border-radius:8px}
+.matrix-grid{display:grid;gap:6px}
+.matrix-grid input{width:56px;padding:6px;border-radius:6px;border:0;background:transparent;color:#fff;text-align:center}
+.btn-row{margin-top:12px;display:flex;gap:8px}
+.btn{padding:8px 12px;border-radius:8px;border:0;background:rgba(255,255,255,0.03);color:var(--muted);cursor:pointer}
+.btn.primary{background:var(--accent);color:#071022}
+.result-box{background:#0b1220;padding:10px;border-radius:8px;margin-top:10px;min-height:48px;font-family:monospace}
+
+/* Responsive */
+@media(max-width:900px){.matrix-row{flex-direction:column}.calc-buttons button{flex:1 1 30%}}
+
+  </style>
+</head>
+<body>
+  <header>
+    <div class="menu-btn" id="hamb">☰</div>
+    <h1>SuperCalculator</h1>
+  </header>  <div class="drawer" id="drawer">
+    <a href="#" data-section="calc">Simple Calculator</a>
+    <a href="#" data-section="matrix">Matrix</a>
+    <a href="#" data-section="log">Logarithms</a>
+    <a href="#" data-section="geo">Geometry</a>
+    <a href="#" data-section="sim">Simultaneous Eqn</a>
+  </div>
+  <div class="overlay" id="overlay"></div>  <div class="container">
+    <!-- Simple Calculator -->
+    <div id="calc" class="section active">
+      <input id="display" class="calc-display" readonly>
+      <div class="calc-buttons">
+        <button onclick="appendVal('7')">7</button>
+        <button onclick="appendVal('8')">8</button>
+        <button onclick="appendVal('9')">9</button>
+        <button class="op" onclick="appendVal('/')">÷</button><button onclick="appendVal('4')">4</button>
+    <button onclick="appendVal('5')">5</button>
+    <button onclick="appendVal('6')">6</button>
+    <button class="op" onclick="appendVal('*')">×</button>
+
+    <button onclick="appendVal('1')">1</button>
+    <button onclick="appendVal('2')">2</button>
+    <button onclick="appendVal('3')">3</button>
+    <button class="op" onclick="appendVal('-')">−</button>
+
+    <button onclick="appendVal('0')">0</button>
+    <button onclick="appendVal('.')">.</button>
+    <button onclick="doSqrt()">√</button>
+    <button class="op" onclick="appendVal('+')">+</button>
+
+    <button class="btn" onclick="clearCalc()">C</button>
+    <button class="btn" onclick="backspace()">⌫</button>
+    <button class="btn primary" onclick="calculate()">=</button>
+  </div>
+</div>
+
+<!-- Matrix Section -->
+<div id="matrix" class="section">
+  <div class="panel">
+    <h2 style="margin-top:0;color:var(--accent)">Matrix</h2>
+    <label>Size:
+      <select id="matrixSize">
+        <option>2×2</option>
+        <option>2×3</option>
+        <option>3×2</option>
+        <option>3×3</option>
+        <option>4×2</option>
+        <option>4×3</option>
+        <option>4×4</option>
+      </select>
+    </label>
+    <label style="margin-left:12px">Operation:
+      <select id="matrixOp">
+        <option value="add">Addition</option>
+        <option value="sub">Subtraction</option>
+        <option value="scalar">Scalar Multiplication</option>
+        <option value="mul">Matrix Multiplication</option>
+        <option value="transpose">Transpose</option>
+        <option value="det">Determinant</option>
+        <option value="inv">Inverse</option>
+        <option value="rank">Rank</option>
+        <option value="adj">Adjoint</option>
+      </select>
+    </label>
+
+    <div class="matrix-row" style="margin-top:12px">
+      <div class="matrix-block">
+        <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Matrix A</div>
+        <div id="matrixA" class="matrix-grid"></div>
+      </div>
+
+      <div class="matrix-block" id="blockB">
+        <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Matrix B</div>
+        <div id="matrixB" class="matrix-grid"></div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn primary" id="runMatrix">Run Operation</button>
+      <button class="btn" id="randomize">Random</button>
+      <button class="btn" id="clearMat">Clear</button>
+      <button class="btn" id="copyRes">Copy Result</button>
+      <input id="scalarVal" type="number" placeholder="scalar" style="margin-left:8px;min-width:120px">
+    </div>
+    <div id="matrixResult" class="result-box">—</div>
+  </div>
+</div>
+
+<!-- Logarithms -->
+<div id="log" class="section">
+  <div class="panel">
+    <h2 style="margin-top:0;color:var(--accent)">Logarithm</h2>
+    <div style="display:flex;gap:8px;align-items:center">
+      <input id="logInput" type="number" placeholder="value">
+      <select id="logBase">
+        <option value="10">log₁₀</option>
+        <option value="2">log₂</option>
+        <option value="e">ln</option>
+      </select>
+      <button class="btn primary" id="runLog">Compute</button>
+    </div>
+    <div id="logResult" class="result-box">—</div>
+  </div>
+</div>
+
+<!-- Geometry -->
+<div id="geo" class="section">
+  <div class="panel">
+    <h2 style="margin-top:0;color:var(--accent)">Geometry</h2>
+    <label>Operation:
+      <select id="geoOp">
+        <option value="areaSquare">Area — Square</option>
+        <option value="areaRect">Area — Rectangle</option>
+        <option value="areaCircle">Area — Circle</option>
+        <option value="perRect">Perimeter — Rectangle</option>
+        <option value="perCircle">Circumference — Circle</option>
+      </select>
+    </label>
+    <div id="geoInputs" style="margin-top:8px"></div>
+    <div style="margin-top:10px"><button class="btn primary" id="runGeo">Run</button></div>
+    <div id="geoResult" class="result-box">—</div>
+  </div>
+</div>
+
+<!-- Simultaneous Equations -->
+<div id="sim" class="section">
+  <div class="panel">
+    <h2 style="margin-top:0;color:var(--accent)">Simultaneous Equations</h2>
+    <label>Mode:
+      <select id="simMode">
+        <option value="2">2 × 2 (x,y)</option>
+        <option value="3">3 × 3 (x,y,z)</option>
+      </select>
+    </label>
+    <div id="simInputs" style="margin-top:12px"></div>
+    <div style="margin-top:10px"><button class="btn primary" id="solveSim">Solve</button></div>
+    <div id="simResult" class="result-box">—</div>
+  </div>
+</div>
+
+  </div>  <script src="https://cdnjs.cloudflare.com/ajax/libs/mathjs/11.8.0/math.js"></script>  <script>
+    // Drawer toggle
+    const hamb = document.getElementById('hamb'); const drawer = document.getElementById('drawer'); const overlay = document.getElementById('overlay');
+    function openDrawer(){ drawer.style.width='320px'; overlay.style.display='block'; }
+    function closeDrawer(){ drawer.style.width='0'; overlay.style.display='none'; }
+    function toggleDrawer(){ if(drawer.style.width==='320px') closeDrawer(); else openDrawer(); }
+    hamb.addEventListener('click', toggleDrawer); overlay.addEventListener('click', closeDrawer);
+
+    // Section navigation
+    document.querySelectorAll('.drawer a').forEach(a=>{ a.addEventListener('click', e=>{ e.preventDefault(); const sec=a.dataset.section; document.querySelectorAll('.section').forEach(s=>s.classList.remove('active')); document.getElementById(sec).classList.add('active'); closeDrawer(); }); });
+
+    // Simple calc
+    function appendVal(v){ const d=document.getElementById('display'); d.value = (d.value==='0'?v: d.value+v); }
+    function clearCalc(){ document.getElementById('display').value=''; }
+    function backspace(){ const d=document.getElementById('display'); d.value=d.value.slice(0,-1); }
+    function calculate(){ try{ const d=document.getElementById('display'); d.value = Function('return '+d.value)(); } catch(e){ document.getElementById('display').value='Error' } }
+    function doSqrt(){ try{ const d=document.getElementById('display'); d.value = Math.sqrt(Number(Function('return '+d.value)())); }catch(e){ d.value='Error' } }
+
+    // Matrix functionality
+    const matrixSizeSel = document.getElementById('matrixSize'); const matrixOp = document.getElementById('matrixOp');
+    function parseSize(str){ const [r,c] = str.split('×').map(x=>Number(x)); return {r,c}; }
+    function renderMatrixGrids(){ const sz = parseSize(matrixSizeSel.value); const r=sz.r, c=sz.c; const A=document.getElementById('matrixA'), B=document.getElementById('matrixB'); A.innerHTML=''; B.innerHTML=''; A.style.gridTemplateColumns = `repeat(${c}, auto)`; B.style.gridTemplateColumns = `repeat(${c}, auto)`; for(let i=0;i<r;i++){ for(let j=0;j<c;j++){ const ia = document.createElement('input'); ia.type='number'; ia.id=`A_${i}_${j}`; ia.value='0'; A.appendChild(ia); const ib = document.createElement('input'); ib.type='number'; ib.id=`B_${i}_${j}`; ib.value='0'; B.appendChild(ib); } }
+      // Hide B for unary ops
+      const unary = ['transpose','det','inv','rank','adj']; if(unary.includes(matrixOp.value)) document.getElementById('blockB').style.display='none'; else document.getElementById('blockB').style.display='block';
+    }
+    matrixSizeSel.addEventListener('change', renderMatrixGrids); matrixOp.addEventListener('change', renderMatrixGrids);
+    renderMatrixGrids();
+
+    function readMatrix(prefix){ const sz = parseSize(matrixSizeSel.value); const r=sz.r,c=sz.c; const M = []; for(let i=0;i<r;i++){ const row=[]; for(let j=0;j<c;j++){ const el=document.getElementById(`${prefix}_${i}_${j}`); row.push(Number(el?.value)||0); } M.push(row); } return M; }
+
+    document.getElementById('runMatrix').addEventListener('click', ()=>{
+      const op = matrixOp.value; const A = readMatrix('A'); const B = readMatrix('B'); try{
+        let out;
+        if(op==='add') out = math.add(A,B);
+        else if(op==='sub') out = math.subtract(A,B);
+        else if(op==='scalar'){ const k=Number(document.getElementById('scalarVal').value)||1; out = math.multiply(A,k); }
+        else if(op==='mul') out = math.multiply(A,B);
+        else if(op==='transpose') out = math.transpose(A);
+        else if(op==='det'){ if(A.length!==A[0].length) throw new Error('Determinant requires square matrix'); out = math.det(A); }
+        else if(op==='inv'){ if(A.length!==A[0].length) throw new Error('Inverse requires square matrix'); out = math.inv(A); }
+        else if(op==='rank'){ out = math.rank(A); }
+        else if(op==='adj'){ if(A.length!==A[0].length) throw new Error('Adjoint requires square matrix'); out = math.transpose(math.cofactor(A)); }
+        document.getElementById('matrixResult').textContent = (Array.isArray(out)? JSON.stringify(out,null,2) : String(out));
+      }catch(err){ document.getElementById('matrixResult').textContent = 'Error: '+err.message }
+    });
+    document.getElementById('randomize').addEventListener('click', ()=>{ const sz = parseSize(matrixSizeSel.value); for(let i=0;i<sz.r;i++) for(let j=0;j<sz.c;j++){ document.getElementById(`A_${i}_${j}`).value = Math.round(Math.random()*9); document.getElementById(`B_${i}_${j}`).value = Math.round(Math.random()*9); } document.getElementById('matrixResult').textContent='Randomized'; });
+    document.getElementById('clearMat').addEventListener('click', ()=>{ renderMatrixGrids(); document.getElementById('matrixResult').textContent='—'; });
+    document.getElementById('copyRes').addEventListener('click', ()=>{ try{ navigator.clipboard.writeText(document.getElementById('matrixResult').textContent); }catch(e){} });
+
+    // Log
+    document.getElementById('runLog').addEventListener('click', ()=>{ const v=Number(document.getElementById('logInput').value); const b=document.getElementById('logBase').value; let out=''; if(!isFinite(v) || v<=0) out='Input must be > 0'; else if(b==='e') out=Math.log(v); else out=Math.log(v)/Math.log(Number(b)); document.getElementById('logResult').textContent = out; });
+
+    // Geometry
+    function renderGeoInputs(){ const op=document.getElementById('geoOp').value; const container=document.getElementById('geoInputs'); container.innerHTML=''; if(op==='areaSquare'){ container.innerHTML='<input id="sqSide" placeholder="side">'; }
+      if(op==='areaRect' || op==='perRect'){ container.innerHTML='<input id="rectW" placeholder="width"> <input id="rectH" placeholder="height">'; }
+      if(op==='areaCircle' || op==='perCircle'){ container.innerHTML='<input id="circR" placeholder="radius">'; }
+    }
+    document.getElementById('geoOp').addEventListener('change', renderGeoInputs); renderGeoInputs();
+    document.getElementById('runGeo').addEventListener('click', ()=>{ const op=document.getElementById('geoOp').value; let res=''; try{ if(op==='areaSquare'){ const s=Number(document.getElementById('sqSide').value); res = 'Area = '+(s*s); }
+        else if(op==='areaRect'){ const w=Number(document.getElementById('rectW').value), h=Number(document.getElementById('rectH').value); res='Area = '+(w*h); }
+        else if(op==='areaCircle'){ const r=Number(document.getElementById('circR').value); res='Area = '+(Math.PI*r*r); }
+        else if(op==='perRect'){ const w=Number(document.getElementById('rectW').value), h=Number(document.getElementById('rectH').value); res='Perimeter = '+(2*(w+h)); }
+        else if(op==='perCircle'){ const r=Number(document.getElementById('circR').value); res='Circumference = '+(2*Math.PI*r); }
+      }catch(e){ res='Error' }
+      document.getElementById('geoResult').textContent = res; });
+
+    // Simultaneous equations (2x2 and 3x3)
+    const simInputs = document.getElementById('simInputs'); const simMode = document.getElementById('simMode');
+    function renderSimInputs(){ simInputs.innerHTML=''; if(simMode.value==='2'){
+        simInputs.innerHTML = `<div> <input id='a1' placeholder='a1'> x + <input id='b1' placeholder='b1'> y = <input id='c1' placeholder='c1'></div><div style='margin-top:8px'><input id='a2' placeholder='a2'> x + <input id='b2' placeholder='b2'> y = <input id='c2' placeholder='c2'></div>`;
+      } else {
+        simInputs.innerHTML = `<div><input id='A11' placeholder='a11'> x + <input id='A12' placeholder='a12'> y + <input id='A13' placeholder='a13'> z = <input id='B1' placeholder='b1'></div>
+          <div style='margin-top:8px'><input id='A21' placeholder='a21'> x + <input id='A22' placeholder='a22'> y + <input id='A23' placeholder='a23'> z = <input id='B2' placeholder='b2'></div>
+          <div style='margin-top:8px'><input id='A31' placeholder='a31'> x + <input id='A32' placeholder='a32'> y + <input id='A33' placeholder='a33'> z = <input id='B3' placeholder='b3'></div>`;
+      } }
+    simMode.addEventListener('change', renderSimInputs); renderSimInputs();
+    document.getElementById('solveSim').addEventListener('click', ()=>{
+      const mode = simMode.value; try{
+        if(mode==='2'){
+          const a1=Number(document.getElementById('a1').value)||0; const b1=Number(document.getElementById('b1').value)||0; const c1=Number(document.getElementById('c1').value)||0;
+          const a2=Number(document.getElementById('a2').value)||0; const b2=Number(document.getElementById('b2').value)||0; const c2=Number(document.getElementById('c2').value)||0;
+          const A=[[a1,b1],[a2,b2]]; const B=[c1,c2]; const sol = math.lusolve(A,B);
+          document.getElementById('simResult').textContent = `x = ${sol[0][0]}, y = ${sol[1][0]}`;
+        } else {
+          const A = [ [Number(document.getElementById('A11').value)||0, Number(document.getElementById('A12').value)||0, Number(document.getElementById('A13').value)||0],
+                      [Number(document.getElementById('A21').value)||0, Number(document.getElementById('A22').value)||0, Number(document.getElementById('A23').value)||0],
+                      [Number(document.getElementById('A31').value)||0, Number(document.getElementById('A32').value)||0, Number(document.getElementById('A33').value)||0] ];
+          const B = [ Number(document.getElementById('B1').value)||0, Number(document.getElementById('B2').value)||0, Number(document.getElementById('B3').value)||0 ];
+          const sol = math.lusolve(A,B);
+          document.getElementById('simResult').textContent = `x = ${sol[0][0]}, y = ${sol[1][0]}, z = ${sol[2][0]}`;
+        }
+      }catch(err){ document.getElementById('simResult').textContent = 'Error: '+err.message }
+    });
+
+    // small helpers
+    document.getElementById('matrixSize').addEventListener('change', renderMatrixGrids);
+
+  </script></body>
+</html>
